@@ -1,10 +1,10 @@
 # Contents
-1. Flow chart
-2. Database
-3. Cloud Functions
-4. App
+1. [Flow Chart](#flow-chart)
+2. [Database](#database)
+3. [Cloud Functions](#cloud-functions)
+4. [App](#app)
 
-# Flowchart
+# Flow chart
 
 # Database
 
