@@ -9,8 +9,141 @@
 # Database
 
 ## User Data
+Database schema for user data:
+```
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "authId": {
+      "type": "string"
+    },
+    "birthday": {
+      "type": "string"
+    },
+    "budget": {
+      "type": "number"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "categoryTotals": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "expenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store": {
+            "type": "string"
+          }
+        },
+        "required": ["amount", "date", "store"]
+      }
+    },
+    "gender": {
+      "type": "string"
+    },
+    "imageURL": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "recurringExpenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store": {
+            "type": "string"
+          }
+        },
+        "required": ["amount", "category", "date", "store"]
+      }
+    }
+  },
+  "required": ["authId", "birthday", "budget", "categories", "categoryTotals", "expenses", "gender", "imageURL", "name", "recurringExpenses"]
+}
+
+```
 
 ## Metrics
+
+Backend schema for metrics gathered:
+```
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "Adoption": {
+      "type": "object",
+      "properties": {
+        "Daily active Users": {
+          "type": "string"
+        },
+        "Monthly Users": {
+          "type": "string"
+        },
+        "Total number of users": {
+          "type": "string"
+        }
+      },
+      "required": ["Daily active Users", "Monthly Users", "Total number of users"]
+    },
+    "CTR": {
+      "type": "object",
+      "properties": {
+        "usersCompletedGoldenPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["usersCompletedGoldenPath"]
+    },
+    "NPS": {
+      "type": "object",
+      "properties": {
+        "ratings": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": ["ratings"]
+    }
+  },
+  "required": ["Adoption", "CTR", "NPS"]
+}
+
+```
 
 # Cloud Functions 
 
@@ -132,6 +265,13 @@ exports.getUser = onRequest(async (req, res) => {
       amount: Number(expense.amount), // Ensure amount is a number
       date: formatFirestoreTimestamp(expense.date), // Convert Timestamp to formatted date string
     }));
+    
+    // Format the date as a string
+    const recurringExpenses = (userData.recurringExpenses || []).map((expense) => ({
+      ...expense,
+      amount: Number(expense.amount), // Ensure amount is a number
+      date: formatFirestoreTimestamp(expense.date), // Convert Timestamp to formatted date string
+    }));
 
     // Calculate the total amount spent on expenses
     const totalExpenses = expensesWithConvertedDates.reduce((total, expense) => total + expense.amount, 0);
@@ -141,6 +281,7 @@ exports.getUser = onRequest(async (req, res) => {
       ...userData,
       expenses: expensesWithConvertedDates,
       amountSpent: totalExpenses,
+      recurringExpenses: recurringExpenses,
     };
 
     res.json(userDataJSON);
