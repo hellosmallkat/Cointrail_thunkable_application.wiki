@@ -652,18 +652,29 @@ When the sign-up button is clicked, a check is performed on the email, making su
 When the sign-in button is clicked, it makes sure the email and password fields are filled and fires Firebase's sign-in function to check the authenticity. Once the user has been verified, the user is then brought to the profile screen.
 
 ## Profile Screen
+### Overview
+
+This screen works by, when the screen opens a request to the getUser cloud function is made and the returned data is stored in an app variable. A function setUserData is then called to populate the screen fields with the data stored from the database. The code also gives the user the ability to change/add information. One functionality is adding categories to categorize expenses. When a category is added by the user, a request is made to the addCategory and addCategoryTotals functions to update the database after the category has been checked. When the user hits save, the getUserdata function is called again to update the app's data and setUser is called to update the data being displayed.
 
 ### Screen
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/ae5ec8fb-71a5-487b-a883-926f1364a3ea" height=400 width=200>
+
 
 ### Code
 
 ## Expense Screen
+### Overview
+
+This screen works by, when the screen opens a request to the getUser cloud function is made and the returned data is stored in an app variable. This data is then used to populate the screen with properties being taken from the JSON object. The name is taken to display a welcome message to the user as well as the total amount spent is displayed and used to calculate how much of the budget is left. If the user has no money to spend left, a function will display the amount 0 or negative amount in red. The user can also add expenses on this screen and upon verification that an amount, store, and category has been entered correctly, a call to the add expense function is made and a list displaying the expenses is updated.
 
 ### Screen
 
 ### Code
 
 ## Trend Screen
+### Overview
+
+This screen visualizes the amount a user spent in each category and gives the option of displaying the data as a pie chart or bar graph. The graphs are represented as percentages while a list shows the totals spent in each category.
 
 ### Screen
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/fd0c6c7f-9e85-4f2f-82e2-3ecf7763e84e" width="200" height="400">
@@ -680,25 +691,24 @@ This function generates the URL that is needed to generate a pie chart depicting
 #### Bar Graph Code
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/57ac1d49-f047-4581-8590-e6db0f42eeae" width="600" height="500">
 
-### Overview
-
-This screen visualizes the amount a user spent in each category and gives the option of displaying the data as a pie chart or bar graph. The graphs are represented as percentages while a list shows the totals spent in each category.
+This function is similar to the Pie Chart function in that it generates the bar chart API link based on the user's date but the format is different. The function takes the category names and writes them to the string as labels first and then traverses the category totals list writing the amounts as the data.
 
 ## Subscriptions Screen
+### Overview
+
+This screen works by, when the screen opens a request to the getUser cloud function is made and the returned data is stored in an app variable. This data is then used to populate the screen with properties being taken from the JSON object. These properties are then used to populate a list displaying the store name, cost, and date of payment due. When the code registers the edit button is clicked the group for adding a subscription is made visible. When the code registers save being clicked, it makes sure all fields for adding a subscription are valid and uses the entries to call the addSubscription cloud function to update the database. The getUserData function is called again to update the data being displayed to the user.
 
 ### Screen
 
 ### Code
 
 ## Sign Out Screen
+### Overview
+
+On this screen, when the NPS score rating button is clicked the code first checks to make sure it is a valid score and then sends an HTTP request to the cloud function to save the rating in the database. If the reset password button is clicked, the Firebase reset password function is called allowing the user to reset the password. If the sign-out button is clicked, a function activates taking the user back to the login screen and ending the session.
 
 ### Screen
-
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/c6d4ddb9-83b9-4836-9f2d-45791f5af657" width="200" height="400">
 
 ### Code
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/75cdff1c-2508-4aed-a5d0-1affd65c4c11" width="750" height="100">
-
-### Overview
-
-On this screen, when the NPS score rating button is clicked the code first checks to make sure it is a valid score and then sends an HTTP request to the cloud function to save the rating in the database. If the reset password button is clicked, the Firebase reset password function is called allowing the user to reset the password. If the sign-out button is clicked, a function activates taking the user back to the login screen and ending the session.
