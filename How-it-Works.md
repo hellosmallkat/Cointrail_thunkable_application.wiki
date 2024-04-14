@@ -669,6 +669,20 @@ When the sign-in button is clicked, it makes sure the email and password fields 
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/fd0c6c7f-9e85-4f2f-82e2-3ecf7763e84e" width="200" height="400">
 
 ### Code
+#### Code Overview
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/fff92d46-949e-4811-83d4-9840e091e0aa" width="800" height="400">
+
+#### Pie Chart Code
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/2a44dcc8-3341-44a6-b9d7-467491378f37" width="700" height="1000"> 
+
+This function generates the URL that is needed to generate a pie chart depicting the user data. It first takes the amount spent in each category and using the total, calculates the percent and writes that to the URL. Then, based on the number of unique categories, generates a random RGB color, formatting it the the API's specification, and writes that to the URL. Finally, the category names are written to the string as labels.
+
+#### Bar Graph Code
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/57ac1d49-f047-4581-8590-e6db0f42eeae" width="600" height="500">
+
+### Overview
+
+This screen visualizes the amount a user spent in each category and gives the option of displaying the data as a pie chart or bar graph. The graphs are represented as percentages while a list shows the totals spent in each category.
 
 ## Subscriptions Screen
 
