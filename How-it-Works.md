@@ -5,6 +5,10 @@
 4. [App](#app)
 
 # Flow chart
+A full-stack diagram showing interactions among front end, backend, cloud functions and the web API that the app uses
+
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/458c214c-9464-4868-8997-f4ceba44d3c5" height=900 width=1300>
+
 
 # Database
 
