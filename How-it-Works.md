@@ -681,7 +681,9 @@ When the sign-in button is clicked, it makes sure the email and password fields 
 
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/c6d4ddb9-83b9-4836-9f2d-45791f5af657" width="200" height="400">
 
-
-
-
 ### Code
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/75cdff1c-2508-4aed-a5d0-1affd65c4c11" width="750" height="100">
+
+### Overview
+
+On this screen, when the NPS score rating button is clicked the code first checks to make sure it is a valid score and then sends an HTTP request to the cloud function to save the rating in the database. If the reset password button is clicked, the Firebase reset password function is called allowing the user to reset the password. If the sign-out button is clicked, a function activates taking the user back to the login screen and ending the session.
