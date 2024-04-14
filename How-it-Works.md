@@ -666,6 +666,7 @@ When the sign-in button is clicked, it makes sure the email and password fields 
 ## Trend Screen
 
 ### Screen
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/fd0c6c7f-9e85-4f2f-82e2-3ecf7763e84e" width="200" height="400">
 
 ### Code
 
