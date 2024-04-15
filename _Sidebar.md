@@ -1,4 +1,4 @@
 - [Home](https://github.com/hellosmallkat/CSC_305_final_project/wiki)
-- [Common Errors](https://github.com/hellosmallkat/CSC_305_final_project/wiki/Common-Errors)
 - [How it works](https://github.com/hellosmallkat/CSC_305_final_project/wiki/How-it-Works)
 - [How to use the app](https://github.com/hellosmallkat/CSC_305_final_project/wiki/How-to-Use-App)
+- [Common Errors](https://github.com/hellosmallkat/CSC_305_final_project/wiki/Common-Errors)
