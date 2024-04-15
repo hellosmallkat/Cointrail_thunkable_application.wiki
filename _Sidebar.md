@@ -1,4 +1,4 @@
-- [Home](#home)
+- [Home](https://github.com/hellosmallkat/CSC_305_final_project/wiki)
 - [Common Errors](https://github.com/hellosmallkat/CSC_305_final_project/wiki/Common-Errors)
-- [How it works](#how-it-works)
-- [How to use it](#how-to-use-it)
+- [How it works](https://github.com/hellosmallkat/CSC_305_final_project/wiki/how-it-works)
+- [How to use it](https://github.com/hellosmallkat/CSC_305_final_project/wiki/how-to-use-it)
