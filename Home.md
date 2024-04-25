@@ -1,4 +1,4 @@
-<img src = "https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/219a327a-86a8-410f-8b62-4eed0aada3fb" height=300 width = 700>
+<img src = "https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/173f0b3a-44ee-49e5-8213-fcc21b16d164" height=200 width = 2000>
 
 # What is the Expense Tracker App?
 
@@ -18,6 +18,6 @@ The app is designed to allow users the following functionalities:
 - Add subscriptions
 - Add a budget
 - View analysis of their spending
-- Make the app user specific
+- Scan receipts for easy adding
 
 
