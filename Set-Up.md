@@ -1,0 +1,1 @@
+This is an overview of how to set up the environment of the Expense Tracker App to begin developing the application further.
