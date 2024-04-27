@@ -635,21 +635,22 @@ exports.checkRecurringExpenses = onRequest(async (req, res) => {
 ## Sign Up/In Screen
 
 ### Screen
-<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/82f20497-49f4-4801-a34c-1752bd5fc2c6" width="200" height="400">
-<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/1d5313ba-0c30-42ac-88bc-b96044c64c01" width="200" height="400">
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/25c7c0f2-a9e4-4638-9982-d0c3fc8fbd05" width="223" height="385">
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/4a96f9da-b190-4090-88ee-aac280fb82e3" width="223" height="385">
 
+### Overview
+
+When the sign-in/up screen opens, it first checks for stored credentials. If an email and password are saved, it auto-fills the fields for a quicker login experience. If not, the screen awaits user input. Users can easily toggle between the sign-in and sign-up screens to suit their needs.
+
+During the sign-up process, the code performs validations on the provided email and password. It ensures the email format is correct and that the password meets the strength requirements, including a match between the password and confirmation fields. Upon successful validation, the Firebase sign-up function is called to register a new user account. A message prompts the user to verify their email address to complete the registration. Once verified, the createUser cloud function is triggered to finalize the user creation process. The code is designed to provide helpful error messages, guiding users on how to resolve any issues encountered.
+
+For signing in, the system verifies that both the email and password fields are populated before calling Firebase’s sign-in function to authenticate the user. Post-authentication, the user is directed to their profile screen, marking the completion of the login process.
+
+Note on Security: All password handling is conducted using secure methods, ensuring that user credentials are encrypted and safely managed.
 
 ### Code
 
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/429826b9-3e2f-4c6e-ab0c-9abaf45831a5" width="600" height="150">
-
-### Overview
-
-When the screen opens, it checks if there is a stored password and email available, and if so auto-fills the fields. If not it awaits user input. There is an option to toggle between the sign-in and sign-up screen based on user needs. 
-
-When the sign-up button is clicked, a check is performed on the email, making sure it is valid, and the password, making sure the fields match and that it is a strong password. If all conditions are met, Firebase sign-up is called to create a new user. The user code then displays a message telling the user to check their email to complete verification. Once it is verified, the cloud function to createUser is called. At any point, if there is an error, a message will pop up saying what to do to fix the error. 
-
-When the sign-in button is clicked, it makes sure the email and password fields are filled and fires Firebase's sign-in function to check the authenticity. Once the user has been verified, the user is then brought to the profile screen.
 
 ## Profile Screen
 ### Overview
@@ -703,12 +704,16 @@ This screen works by, when the screen opens a request to the getUser cloud funct
 ### Code
 
 ## Sign Out Screen
+### Screen
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/602acb80-2c31-4d97-9cb4-2576a3433eae" width="220" height="385">
+
 ### Overview
 
-On this screen, when the code recognizes that the NPS score rating button is clicked the code first checks to make sure it is a valid score, a number 1 to 10, and then sends an HTTP request to the cloud function with the rating as the query parameter, to save the rating in the database. If the function for validation returns false, an error message will be made visible saying the number needs to be between 1 and 10. When the score is sent, another function is triggered that hides the rating group and makes a message saying thank you for the rating visible. If the reset password button is recognized to have been clicked, the Firebase reset password function is triggered allowing the user to reset the password. If the sign-out button is clicked, a function activates taking the user back to the login screen and ending the session.
+On this screen, when the code recognizes that the NPS score rating button is clicked the code sends an HTTP request to the NPS cloud function with the rating value as the query parameter which saves the rating in the database. When the score is sent, another function is triggered that hides the rating group and makes a message saying thank you for the rating visible. 
 
-### Screen
-<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/c6d4ddb9-83b9-4836-9f2d-45791f5af657" width="200" height="400">
+If the reset password button is clicked, the Firebase reset password function is triggered allowing the user to reset the password through their session email. 
+
+If the sign-out button is clicked, the Firebase Sign-out function runs taking the user back to the login screen and ending the session.
 
 ### Code
 <img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/75cdff1c-2508-4aed-a5d0-1affd65c4c11" width="750" height="100">
