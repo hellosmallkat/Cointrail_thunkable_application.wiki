@@ -6,6 +6,7 @@ Metrics:
 1. [NPS](#nps)
 2. [CTR](#ctr) 
 3. [Adoption](#adoption)
+4. [Retention](#retention)
 
 # NPS
 
@@ -84,3 +85,10 @@ async function metricCompleteGoldenPathIfHasNot(uid) {
 }
 ```
 # Adoption
+Adoption is the number of users that have downloaded the app to use it. This metric can be gathered through Firebase's database or authentication by getting the number of users as that is accurate to the total number of people that have ever created an account.
+
+# Retention
+Retention is another metric that can be gathered through Firebase Analytics under the retention overview tab.
+
+# DAU
+DAU, daily active users, is another metric that can be gathered through Firebase's Authentication under the Daily Active Users tab.
