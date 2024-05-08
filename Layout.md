@@ -7,7 +7,7 @@ This page is designed to show the layout of the app from the frontend to the bac
 # Flow chart
 A full-stack diagram showing interactions among front end, backend, cloud functions and the web API that the app uses
 
-<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/458c214c-9464-4868-8997-f4ceba44d3c5" height=700 width=1300>
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/a12254d0-cb4e-4932-b58d-8fe11ff7a2e6" height=700 width=1300>
 
 
 # Database
@@ -147,4 +147,101 @@ Backend schema for metrics gathered:
   "required": ["Adoption", "CTR", "NPS"]
 }
 
+```
+
+## Mail
+
+Backend Schema for welcome mail:
+```
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "mail": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string"
+        },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "attempts": {
+              "type": "integer"
+            },
+            "endTime": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "error": {
+              "type": "null"
+            },
+            "info": {
+              "type": "object",
+              "properties": {
+                "accepted": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "messageId": {
+                  "type": "string"
+                },
+                "pending": {
+                  "type": "array",
+                  "items": {}
+                },
+                "rejected": {
+                  "type": "array",
+                  "items": {}
+                },
+                "response": {
+                  "type": "string"
+                },
+                "leaseExpireTime": {
+                  "type": "null"
+                },
+                "startTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["SUCCESS", "FAILURE", "PENDING"]
+                }
+              },
+              "required": ["accepted", "messageId", "response", "startTime", "state"]
+            },
+            "message": {
+              "type": "object",
+              "properties": {
+                "html": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              },
+              "required": ["html", "subject", "text", "to"]
+            }
+          },
+          "required": ["attempts", "endTime", "info", "message"]
+        }
+      },
+      "required": ["user", "delivery"]
+    }
+  }
+}
 ```
