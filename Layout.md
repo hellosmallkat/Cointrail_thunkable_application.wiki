@@ -1,5 +1,9 @@
 ## Overview
 This page is designed to show the layout of the app from the frontend to the backend and the interactions in between. 
+
+1. [Full Stack Diagram](#flow-chart)
+2. [Database](#database)
+
 # Flow chart
 A full-stack diagram showing interactions among front end, backend, cloud functions and the web API that the app uses
 
