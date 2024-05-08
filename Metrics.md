@@ -7,6 +7,7 @@ Metrics:
 2. [CTR](#ctr) 
 3. [Adoption](#adoption)
 4. [Retention](#retention)
+5. [DAU](#dau)
 
 # NPS
 
