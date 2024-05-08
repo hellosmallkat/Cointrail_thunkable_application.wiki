@@ -1,6 +1,14 @@
 # Contents
+The UI and UX for Coin Trail is created and maintained in Thunkable a UI design platform that complies down to React.
 
-# App
+1. [Sign Up/In Screen](#sign-up/in-screen)
+2. [Profile Screen](#profile-screen)
+3. [Expense Screen](#expense-screen)
+4. [Trend Screen](#trend-screen)
+5. [Subscriptions Screen](#subscriptions-screen)
+6. [AI Screen](#ai-screen)
+7. [Settings Screen](#settings-screen)
+8. [Sign Out Screen](#sign-out-screen)
 
 ## Sign Up/In Screen
 
