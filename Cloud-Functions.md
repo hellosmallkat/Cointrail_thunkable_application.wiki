@@ -1,0 +1,480 @@
+# Cloud Functions 
+
+## Initialize User
+
+### Functionality
+
+The provided code snippet is a Firebase Cloud Function that triggers when a new user account is created. Here’s a summary of its functionality:
+
+Trigger: The function is executed automatically upon the creation of a new user in Firebase Authentication.
+
+Purpose: It creates a new document in the Firestore database within the users collection.
+
+User Document: The document contains the following fields with initial values:
+- birthday: Empty string. 
+- gender: Empty string. 
+- imageURL: Empty string.
+- name: Derived from the user’s email by taking the substring before the @ symbol.
+- authId: The unique ID of the user from Firebase Authentication.
+- budget: Initialized to 0.
+- expenses: An empty array.
+- recurringExpenses: An empty array.
+- categories: An array with a single element "none".
+- categoryTotals: An array with a single element 0.
+
+Error Handling: If there is an error during the document creation, it logs an error message to the console.
+This function ensures that each new user has a corresponding Firestore document with default values, which can later be updated with actual user data.
+
+### Code
+````
+exports.createUser = functions.auth.user().onCreate(async (user) => {
+  /**
+   * Represents the user document data.
+   *
+   * @typedef {Object} UserDocumentData
+   * @property {string} birthday - The user's birthday.
+   * @property {string} gender - The user's gender.
+   * @property {string} imageURL - The URL of the user's image.
+   * @property {string} name - The user's display name.
+   * @property {string} authId - The user's authentication ID.
+   * @property {integer} budget - The user's budget.
+   * @property {Array} expenses - An array of user expenses.
+   * @property {Array} recurringExpenses - An array of user recurring expenses.
+   * @property {Array} categories - An array of user categories.
+   * @property {Array} categoryTotals - An array of user category totals.
+   */
+  // Create the user document data
+  const userDocumentData = {
+    birthday: "",
+    gender: "",
+    imageURL: "",
+    name: (user.email).split("@")[0],
+    authId: user.uid,
+    budget: 0,
+    expenses: [],
+    recurringExpenses: [],
+    categories: ["none"],
+    categoryTotals: [0],
+  };
+
+  try {
+    // Create the user document in Firestore
+    await admin.firestore().collection("users").doc(user.uid).set(userDocumentData);
+    console.log(`User document created for UID: ${user.uid}`);
+  } catch (error) {
+    console.error("Error creating user document: ", error);
+  }
+});
+```` 
+## Get User Data
+
+### Functionality
+The code is a Firebase Cloud Function that serves an HTTP request to retrieve and process a user’s data from Firestore. Here’s a summary of its operations:
+
+Trigger: It’s triggered when an HTTP request is made to the function’s URL.
+
+Purpose: This function expects a uid (user's unique ID) as a query parameter and using the uid, attempts to fect the user's document from the Firstore. 
+When the data is retrieved, the valid expenses are sorted by date in descending order along with calculating the current total amount spent. It then sends back a JSON response containing the user’s data, including the formatted expenses and the total amount spent.
+
+Exception Handling: If the user document doesn’t exist, it responds with a 404 Not Found error. If an error occurs during the process, it logs the error and responds with a 500 Internal Server Error.
+
+### Code
+```
+exports.getUser = onRequest(async (req, res) => {
+  // Retrieve the UID from the query parameters
+  const uid = req.query.uid;
+
+  if (!uid) {
+    res.status(400).send("UID query parameter is required");
+    return;
+  }
+
+  try {
+    // Fetch the user document from Firestore
+    const doc = await admin.firestore().collection("users").doc(uid).get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    const userData = doc.data();
+
+    // Validate and parse expenses
+    const validExpenses = (userData.expenses || []).filter((expense) =>
+      expense.amount && !isNaN(Number(expense.amount)) && expense.date && expense.date.toDate,
+    );
+
+    // Sort expenses by date in descending order if valid
+    const sortedExpenses = validExpenses.sort((a, b) => {
+      const dateA = a.date.toDate();
+      const dateB = b.date.toDate();
+      return dateB - dateA;
+    });
+
+    // Format the dates and calculate the total expenses
+    const expensesWithConvertedDates = sortedExpenses.map((expense) => ({
+      ...expense,
+      amount: Number(expense.amount), // Ensure amount is a number
+      date: formatFirestoreTimestamp(expense.date), // Convert Timestamp to formatted date string
+    }));
+    
+    // Format the date as a string
+    const recurringExpenses = (userData.recurringExpenses || []).map((expense) => ({
+      ...expense,
+      amount: Number(expense.amount), // Ensure amount is a number
+      date: formatFirestoreTimestamp(expense.date), // Convert Timestamp to formatted date string
+    }));
+
+    // Calculate the total amount spent on expenses
+    const totalExpenses = expensesWithConvertedDates.reduce((total, expense) => total + expense.amount, 0);
+
+    // Include the converted expenses and total amount in the response
+    const userDataJSON = {
+      ...userData,
+      expenses: expensesWithConvertedDates,
+      amountSpent: totalExpenses,
+      recurringExpenses: recurringExpenses,
+    };
+
+    res.json(userDataJSON);
+  } catch (error) {
+    console.error("Error getting user document:", error);
+    res.status(500).send("Internal Server Error", error);
+  }
+});
+```
+
+## Add Expense
+
+### Functionality
+
+The function addExpense is designed to handle HTTP requests for adding a new expense to a user’s document in Firestore. Here’s a summary of its process:
+
+Trigger: It’s triggered when an HTTP request is made to the function’s URL.
+
+Purpose: This function extracts the uid, amount, and store from the request’s query parameters and attempts to retrieve the user’s document from Firestore using the uid. It then updates the user’s document in Firestore by creating a new expense object with the provided amount, store, and current date and adds it to the array. It also includes a call to metricCompleteGoldenPathIfHasNot, which checks whether the user has completed a specific action and updates the metric accordingly.
+
+Error Handling: It checks if all required parameters are provided, returning a 400 Bad Request error if any are missing. If the user document doesn’t exist, it responds with a 404 Not Found error. If any errors occur during the process, it logs the error and sends a 500 Internal Server Error response.
+
+### Code
+
+```
+exports.addExpense = onRequest(async (req, res) => {
+  // Retrieve the UID, amount, and store from the query parameters
+  const uid = req.query.uid;
+  const amount = req.query.amount;
+  const store = req.query.store;
+
+  if (!uid || !amount || !store) {
+    res.status(400).send("UID and amount query parameters are required");
+    return;
+  }
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    const newExpense = {
+      amount: amount,
+      date: admin.firestore.Timestamp.fromDate(new Date()),
+      store: store,
+    };
+
+    // Update the user's document with the new expense
+    await docRef.update({
+      expenses: admin.firestore.FieldValue.arrayUnion(newExpense),
+    });
+
+    // Add a user's UID to the "metrics/CTR/users-completed-golden-path" array if it's not already present
+    await metricCompleteGoldenPathIfHasNot(uid);
+
+    // Send a success response including the expenses with converted dates and the total expenses
+    res.json({
+      message: `Expense added successfully for UID: ${uid}`,
+    });
+  } catch (error) {
+    console.error("Error adding expense:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+```
+
+## Add Categories
+
+### Functionality
+
+The code defines a Firebase Cloud Function addCategories that adds new categories to a user’s document in Firestore. Here’s a summary of its functionality:
+
+Trigger: It’s triggered when an HTTP request is made to the function’s URL. 
+
+Purpose: This function retrieves the uid and category from the query parameters of the request and attempts to fetch the user’s document from Firestore using the uid. If the document exists, it updates the categories field by adding the new category. Upon successful update, it sends a JSON response indicating the categories were added successfully.
+
+Error Handling: It checks if both uid and category are provided, returning a 400 Bad Request error if either is missing. If an error occurs during the process, it logs the error and responds with a 500 Internal Server Error.
+
+### Code
+
+```
+exports.addCategories = onRequest(async (req, res) => {
+  // Retrieve the UID and categories from the query parameters
+  const uid = req.query.uid;
+  const category = req.query.category;
+
+  if (!uid || !categories) {
+    res.status(400).send("UID and categories query parameters are required");
+    return;
+  }
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    // Update the user's document with the new categories
+    await docRef.update({
+      categories: admin.firestore.FieldValue.arrayUnion([category]),
+    });
+
+    // Send a success response
+    res.json({
+      message: `Categories added successfully for UID: ${uid}`,
+    });
+  } catch (error) {
+    console.error("Error adding categories:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+```
+
+## Add Category Totals
+
+### Functionality
+
+The function setCategoryTotals is a function that updates the total amount spent by a user in each category. This function ensures that the user’s spending by category is accurately tracked and updated in the database. Here’s a summary of its main actions:
+
+Purpose: It checks if the uid (user ID) and categoryTotals are provided in the request’s query parameters. It converts the categoryTotals from a comma-separated string into an array of numbers and retrieves the user’s document from Firestore using the uid. It then updates the user’s document with the new categoryTotals array. On successful update, it sends a JSON response confirming that the category totals have been set.
+
+Error Handling: If the user document does not exist, it returns a 404 error. If an error occurs, it logs the error and returns a 500 internal server error response.
+
+### Code
+```
+// updates the amount the user spent in each category
+exports.setCategoryTotals = onRequest(async (req, res) => {
+  // Retrieve the UID and category totals from the query parameters
+  const uid = req.query.uid;
+  const categoryTotals = req.query.categoryTotals;
+
+  if (!uid || !categoryTotals) {
+    res.status(400).send("UID and category totals query parameters are required");
+    return;
+  }
+
+  // Convert categoryTotals to an array of numbers
+  const categoryTotalsArray = categoryTotals.split(",").map(Number);
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    // Overwrite the user's document with the new category totals
+    await docRef.update({
+      categoryTotals: categoryTotalsArray,
+    });
+
+    // Send a success response
+    res.json({
+      message: `Category totals set successfully for UID: ${uid}`,
+    });
+  } catch (error) {
+    console.error("Error setting category totals:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+```
+## Add Subscriptions
+
+### Functionality
+
+The function addSubscription is designed to add a new recurring expense to a user’s document in Firestore. This function ensures that new recurring expenses are properly recorded and tracked in the user’s expense management system. Here’s a summary of its operation:
+
+Purpose: It checks if all required parameters (uid, store, date, amount, category) are provided in the request and attempts to fetch the user’s document from Firestore using the uid. It then converts the provided date from MM/DD/YYYY format to a JavaScript Date object with a time set to 11:59:00 PM using that to create a new subscription object with the store, converted date, amount, and category. It updates the user’s document in Firestore by adding the new subscription object to the recurringExpenses array. If successful, it sends a JSON response indicating that the subscription was added successfully.
+
+Error Handling: If the user is not found, it sends a 404 error response. If an error occurs during the process, it logs the error and sends a 500 error response indicating an internal server error.
+
+### Code
+```
+// function to add a recurring expense
+exports.addSubscription = onRequest(async (req, res) => {
+  // Get the parameters from the request
+  const uid = req.query.uid;
+  const store = req.query.store;
+  const date = req.query.date;
+  const amount = req.query.amount;
+  const category = req.query.category;
+
+  if (!uid || !amount || !store || !date || !category) {
+    res.status(400).send("parameters are required");
+    return;
+  }
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    // Convert the date from MM/DD/YYYY to the desired format with a constant time stamp of 11:59:00 PM
+    const dateParts = date.split("/");
+    const newDate = new Date(dateParts[2],dateParts[0] - 1, Number(dateParts[1])+1, 3, 59);
+
+    // Create a new subscription object
+    const newSubsciption = {
+      store: store,
+      date: admin.firestore.Timestamp.fromDate(newDate), 
+      amount: amount,
+      category: category,
+    };
+
+    // Update the user's document with the new subscription
+    await docRef.update({
+      recurringExpenses: admin.firestore.FieldValue.arrayUnion(newSubsciption),
+    });
+
+    res.json({
+      message: `subscription added successfully for UID: ${uid}`,
+    });
+  } catch (error) {
+    console.error("Error adding subscription:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+```
+
+## Check Subscriptions Function
+
+### Functionality
+
+The provided code is a Cloud Function designed to manage recurring expenses in an expense tracker application. This function ensures that recurring expenses are properly tracked and updated in the user’s expense list. Here’s a summarized breakdown of its functionality:
+
+Purpose: It starts by checking if a user ID (UID) is provided in the request. It then attempts to fetch the user document from Firestore using the provided UID retrieving the user’s data, including recurring expenses, expenses, categories, and category totals. It initializes these as arrays if they don’t exist. With the data, it converts categories and category totals into arrays for easier processing and filters out overdue expenses by comparing their dates with the current date. For each overdue expense, it checks if the expense is already in the expenses list if not, it adds the new expense to the expenses list and removes it from the recurring expenses list. It then sets the next occurrence of the recurring expense for the following month. The category totals are then updated with the amount of the newly added expense(s).It then sends a JSON response with a message confirming the check and a list of overdue expenses.
+
+Error Handling: Includes a try-catch block to handle any errors during the process and responds with a 500 error if an internal server error occurs.
+
+### Code
+
+```
+// checks is any recurring expense payments were do and if so add them to expense list
+exports.checkRecurringExpenses = onRequest(async (req, res) => {
+  // Get the UID from the query
+  const uid = req.query.uid;
+
+  // Check if the UID is provided
+  if (!uid) {
+    res.status(400).send("UID is required");
+    return;
+  }
+
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    // get user data
+    const user = doc.data();
+    const recurringExpenses = user.recurringExpenses || [];
+    const expenses = user.expenses || [];
+    const currentDate = new Date();
+    const categories = user.categories || [];
+    const categoryTotals = user.categoryTotals || [];
+
+    // convert categories and categoryTotals to arrays
+    const catArray = [];
+    const catTotals = [];
+
+    for (let category of categories) {
+      catArray.push(category);
+    }
+    for (let total of categoryTotals) {
+      catTotals.push(parseInt(total));
+    }
+
+    // check for overdue expenses
+    const overdueExpenses = recurringExpenses.filter(expense => {
+      return expense.date.toDate() < currentDate;
+    });
+
+    for (let expense of overdueExpenses) {
+      const { store, date, amount, category } = expense;
+
+      if (!expenses.find(exp => exp.store === store && exp.date === date)) {
+
+        // add expense to expenses
+        const newExpense = {
+          amount: amount,
+          date: date,
+          store: store,
+        };
+      
+        await docRef.update({
+          expenses: admin.firestore.FieldValue.arrayUnion(newExpense),
+          recurringExpenses: admin.firestore.FieldValue.arrayRemove(expense),
+        });
+
+        // set subscription for next month
+        const jsDate = date.toDate(); // Convert Firestore timestamp to JavaScript Date
+        const month = jsDate.getMonth();
+        const day = jsDate.getDate();
+        const year = jsDate.getFullYear();
+
+        const newDate = new Date(year, month + 1, day, 3, 59);
+        expense.date = admin.firestore.Timestamp.fromDate(newDate);
+        
+        await docRef.update({
+          recurringExpenses: admin.firestore.FieldValue.arrayUnion(expense),
+        });
+
+        // update category totals
+        catTotals[catArray.indexOf(category)] += parseInt(amount);
+
+        await docRef.update({
+          categoryTotals: catTotals,
+        });
+      }
+    }
+    res.json({
+      message: `Checked recurring expenses for UID: ${uid}`,
+      overdueExpenses: overdueExpenses,
+    });
+  } catch (error) {
+    console.error("Error checking recurring expenses:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+```
