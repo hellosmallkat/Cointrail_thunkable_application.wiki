@@ -1,4 +1,18 @@
 # Cloud Functions 
+The majority of the computations are done through cloud functions especially as they act as the communication between the front end which is Thunkable and the backend which includes Firebase Storage and the Firestore Database
+
+1. [Initialize User](#initialize-user)
+2. [Get User Data](#get-user-data)
+3. [Add Expense](#add-expense)
+4. [Add Categories](#add-categories)
+5. [Add Category Totals](#add-category-totals)
+6. [Add Subscriptions](#add-subscriptions)
+7. [Check Subscriptions](#check-subscriptions)
+8. [Add Expense From Receipt](#add-expense-from-receipt)
+9. [Sort Lists](#sort-lists)
+10. [Add User Information](#add-user-information)
+11. [Generate Tip](#generate-tip)
+12. [Welcome Email](#welcome-email)
 
 ## Initialize User
 
@@ -371,7 +385,7 @@ exports.addSubscription = onRequest(async (req, res) => {
 });
 ```
 
-## Check Subscriptions Function
+## Check Subscriptions
 
 ### Functionality
 
@@ -476,5 +490,408 @@ exports.checkRecurringExpenses = onRequest(async (req, res) => {
     console.error("Error checking recurring expenses:", error);
     res.status(500).send("Internal Server Error");
   }
+});
+```
+
+## Add Expense From Receipt
+### Functionality
+This code is a Cloud Function that processes receipt images uploaded to Firebase Storage to extract expense data and update a user’s financial records. This function automates the process of adding expenses to a user’s financial tracking application based on receipt images.
+ 
+Trigger: The function is triggered when an image is uploaded to Firebase Storage.
+
+Purpose: It uses Google Cloud Vision API to detect text in the uploaded receipt image. The function then extracts the text from the receipt and uses it to generate a prompt for an AI service, OpenAI’s GPT-3.5, to identify the total amount, store, and category from the receipt. The AI service processes the prompt and returns formatted expense data and if valid expense data is returned, the function updates the user’s Firestore document with the new expense and category.
+
+Error Handling: The function includes error handling for cases where no text is found in the image or the AI service’s response is invalid. It also logs various steps for debugging purposes. 
+
+### Code
+```
+// function to read receipt details
+// takes in an image of a receipt
+// returns unparsed information
+
+
+exports.onAddExpenseFromReceiptHandler = functions.storage
+    .object()
+    .onFinalize(async (object) => {
+      console.log("onAddExpenseFromReceiptHandler Function start");
+
+
+      const imageBucket = `gs://${object.bucket}/${object.name}`;
+      const uid = object.name.split("/")[0];
+      console.log(`Processing file: ${object.name}`);
+
+
+      const client = new vision.ImageAnnotatorClient();
+
+
+      // Start Vision API processing
+      console.log("Vision API processing start");
+      const [textDetections] = await client.textDetection(imageBucket);
+      const [annotation] = textDetections.textAnnotations;
+      console.log("Vision API processing end");
+
+
+      const receiptInformation = annotation ? annotation.description : "";
+      if (receiptInformation === "") {
+        console.log("No text found in image");
+        return;
+      }
+
+
+      // Firestore read operation
+      console.log("Firestore read start");
+      const userDoc = await admin.firestore().collection("users").doc(uid).get();
+
+
+      const userData = userDoc.data();
+      const expenseCategories = userData.categories || [];
+      console.log("Firestore read end");
+
+
+      const prompt = `
+      My Receipt:
+      ${receiptInformation}
+
+
+      Here are all my categories:
+      ${expenseCategories.map((category) => `- ${category}`).join("\n")}
+
+
+      Please identify the total amount from the receipt, which may be listed next to labels such as 'TOTAL', 'VISA', or 'CREDIT'. Once found, determine the store and the appropriate category. Format your response with the store name, category, and total amount (without the dollar sign in front of it) as follows:
+      {store}, {category}, {amount}
+      
+      If the receipt information does not contain what a receipt should contain, please respond with "CANCEL".
+      `;
+
+
+      // OpenAI processing
+      console.log("OpenAI processing start");
+      const completion = await openai.chat.completions.create({
+        messages: [{role: "system", content: prompt}],
+        model: "gpt-3.5-turbo",
+      });
+
+
+      const chatGPTOutput = completion.choices[0].message.content.split(",");
+      console.log("OpenAI processing end");
+
+      if (chatGPTOutput[0] === "CANCEL") {
+        console.log("Receipt information does not contain what a receipt should contain, canceling function");
+        return;
+      }
+
+      const store = chatGPTOutput[0] || "";
+      const expenseCategory = chatGPTOutput[1] || "";
+      const amount = chatGPTOutput[2] || "";
+
+
+      if (!store || !expenseCategory || !amount) {
+        console.log("Invalid response, canceling function");
+        return;
+      }
+
+
+      const categoryToAdd = expenseCategory.trim();
+
+
+      // Firestore write operation
+      console.log("Adding receipt's expense to user's document");
+      if (!expenseCategories.includes(categoryToAdd)) {
+        await admin.firestore().collection("users").doc(uid).update({
+          categories: admin.firestore.FieldValue.arrayUnion(categoryToAdd),
+          categoryTotals: admin.firestore.FieldValue.arrayUnion(0),
+        });
+        console.log("Added category to user's document");
+      } else {
+        // Add expense to user's document
+        const newExpense = {
+          amount: amount,
+          date: admin.firestore.Timestamp.fromDate(new Date()),
+          store: store,
+        };
+
+        await admin.firestore().collection("users").doc(uid).update({
+          expenses: admin.firestore.FieldValue.arrayUnion(newExpense),
+        });
+        console.log("Added expense to user's document");
+      }
+    });
+```
+
+## Sort Lists
+### Functionality
+This code is designed to sort any list in the database based on the input from the user, which list, and how to sort it.
+
+Purpose: The function retrieves the user’s data from Firestore and if the user exists, it sorts either recurringExpenses or expenses based on sortType (price, name, or date). Once the lists have been sorted, it updates the lists in the Firebase so that when the data is next called, the list(s) have been sorted to the user's specifications.
+
+Error handling: It requires uid, sortType, and list as query parameters and checks for the presence of the parameters returning an error if they are missing.
+
+### Code
+```
+// function to sort list based on user input
+exports.sortList = onRequest(async (req, res) => {
+  // get the query parameters
+  const uid = req.query.uid;
+  const sortType = req.query.sortType;
+  const list = req.query.list;
+
+
+  if (!uid) {
+    res.status(400).send("UID query parameter is required");
+    return;
+  }
+
+
+  // Fetch the user document from Firestore
+  const doc = await admin.firestore().collection("users").doc(uid).get();
+
+
+  if (!doc.exists) {
+    res.status(404).send("User not found");
+    return;
+  }
+
+
+  const user = doc.data();
+
+
+  // sort the list based on the user input
+  if (list === "subscriptions") {
+    if (sortType === "price") {
+      user.recurringExpenses.sort((a, b) => b.amount - a.amount);
+    } else if (sortType === "name") {
+      user.recurringExpenses.sort((a, b) => a.store.localeCompare(b.store));
+    } else if (sortType === "date") {
+      user.recurringExpenses.sort((a, b) => a.date.toDate() - b.date.toDate());
+    } else {
+      res.status(400).send("Invalid sort type");
+      return;
+    }
+  } else if (list === "transactions") {
+    if (sortType === "price") {
+      user.expenses.sort((a, b) => b.amount - a.amount);
+    } else if (sortType === "name") {
+      user.expenses.sort((a, b) => a.store.localeCompare(b.store));
+    } else if (sortType === "date") {
+      user.expenses.sort((a, b) => a.date.toDate() - b.date.toDate());
+    } else {
+      res.status(400).send("Invalid sort type");
+      return;
+    }
+  } else {
+    res.status(400).send("Invalid list type");
+    return;
+  }
+
+
+  // Update the user document with the new sorted list
+  await admin.firestore().collection("users").doc(uid).update({
+    recurringExpenses: user.recurringExpenses,
+    expenses: user.expenses,
+  });
+
+
+  // Send the response
+  res.json({
+    message: "List sorted successfully",
+  });
+});
+```
+
+## Add User Information
+### Functionality
+This code is designed to be part of the backend system that manages user data for Coin Trail, allowing for the updating of user-profiles through web requests. It uses asynchronous operations (async/await) to handle the database interactions.
+
+Purpose: The function retrieves the user document from Firestore using the uid and if the user exists, it updates the user’s name, birthday, gender, and budget with the provided query parameters.
+
+Error Handling: It checks for the presence of a uid query parameter and returns an error if it’s missing.It handles errors by sending appropriate HTTP response codes and messages, such as “User not found” or “Internal Server Error”.
+
+### Code
+```
+// function to add profile information to the database
+exports.addUserData = onRequest(async (req, res) => {
+  // get the query parameters
+  const uid = req.query.uid;
+  const userName = req.query.userName;
+  const birthday = req.query.birthday;
+  const budget = req.query.budget;
+  const gender = req.query.gender;
+
+
+  if (!uid) {
+    res.status(400).send("UID query parameter is required");
+    return;
+  }
+
+
+  try {
+    // Fetch the user document from Firestore
+    const docRef = admin.firestore().collection("users").doc(uid);
+    const doc = await docRef.get();
+
+
+    if (!doc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+
+    // Update the user document with the new data
+    await docRef.update({
+      name: userName,
+      birthday: birthday,
+      gender: gender,
+      budget: budget,
+    });
+
+
+    res.json({
+      message: "User data updated successfully",
+    });
+  } catch (error) {
+    console.error("Error getting user document:", error);
+    res.status(500).send("Internal Server Error", error);
+  }
+});
+```
+
+## Generate Tip
+### Functionality
+This code is designed to generate an answer to a response given from the user be it a question to be answered or a request for tips.
+
+Functionality: It’s an HTTP-triggered function that requires a user ID (uid) and a tip request (tipRequest) as inputs. It then fetches user data from Firestore based on the uid and calculates the total expenses and remaining budget. The function constructs a prompt with the user’s financial data and sends it to an AI service,OpenAI’s GPT-3.5, to generate a financial tip. The generated tip is then sent back to the user in JSON format.
+
+Error Handling: The function includes error handling for missing parameters and checks if the user exists in the database. It also specifies that the AI’s response should be clear, concise, and limited to two sentences. If the request is unrelated or inappropriate, the AI is instructed to decline to provide an answer.
+
+### Code
+```
+exports.generateTips = onRequest(async (req, res) => {
+  console.log("req: ", req);
+  // get the query parameters
+  const uid = req.query.uid;
+  if (!uid) {
+    console.log("UID query parameter is required");
+    res.status(400).send("UID query parameter is required");
+    return;
+  }
+  console.log("body:", req.body);
+  const tipRequest = req.body.tipRequest;
+  if (!tipRequest) {
+    console.log("Tip request is required");
+    res.status(400).send("Tip request is required");
+    return;
+  }
+  // Fetch the user document from Firestore
+  const doc = await admin.firestore().collection("users").doc(uid).get();
+  if (!doc.exists) {
+    console.log("User not found");
+    res.status(404).send("User not found");
+    return;
+  }
+  const user = doc.data();
+  const categories = user.categories || [];
+  const categoryTotals = user.categoryTotals || [];
+  const expenses = user.expenses || [];
+  const totalExpenses = expenses.reduce((total, expense) => total + expense.amount, 0);
+  const totalBudget = user.budget;
+  const remainingBudget = totalBudget - totalExpenses;
+
+  const prompt = `
+    My Budget: $${totalBudget}
+    My Expenses: $${totalExpenses}
+    Remaining Budget: $${remainingBudget}
+    My Categories:
+    ${categories.map((category) => `- ${category}`).join("\n")}
+    My Category Totals:
+    ${categories.map((category, index) => `- ${category}: $${categoryTotals[index]}`).join("\n")}
+    Using the data above and the ask asked below, please provide a tip for me to better manage my expenses.
+    My Ask: "${tipRequest}"
+    If any question is asked that is unrelated to expense tips or if the question is inappropriate, please respond with "I'm sorry, I cannot provide an answer for that ask."
+    Make sure to respond in a clear and concise manner and within 2 sentences. 
+  `;
+  // OpenAI processing
+  const completion = await openai.chat.completions.create({
+    messages: [{role: "system", content: prompt}],
+    model: "gpt-3.5-turbo",
+  });
+  const tip = completion.choices[0].message.content;
+  // Send the response
+  res.json({
+    tip: tip,
+  });
+});
+
+```
+
+## Welcome Email 
+### Functionality
+The following function is a cloud function designed to send a welcome email to a new user giving some details about the app and what is to come.
+
+Trigger: The function is triggered automatically when a new user is created (functions.auth.user().onCreate).
+
+Purpose: To send a welcome email to the new user’s email address. Using the uid, the function gets the user's email and creates a new field in the database under mail that stores the contents of this email. When the database recognizes a field with the format TO: and Message: it automatically tries to send the email to the recipient.
+
+Email Content: The email includes a subject line welcoming the user to Coin Trail and outlines the app’s functionalities and upcoming features.
+
+Email Format: The email is formatted in both plain text and HTML, with the HTML version including headings, lists, and a link to contact support.
+
+Logging: After sending the email, it logs the result and a timestamp to the database.
+
+### Code
+```
+
+// Email Function
+exports.userWelcomeMail = functions.auth.user().onCreate((user) => {
+  admin.firestore().collection("mail").add({
+    "to": [user.email],
+    "message": {
+      "subject": "Welcome to Expense Tracker! Explore functionalities here.",
+      "text": `Hi. \n\nIt's nice to have you on-board.`,
+      "html": `<!DOCTYPE HTML>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Expense Tracker</title>
+  </head>
+<body>
+<h1>Hi user,</h1>
+<p>Welcome to Expense Tracker, your one-stop shop for taking charge of your finances! We're thrilled to have you on board and excited to help you manage your money with ease.</p>
+
+<h2>What You Can Do with Expense Tracker:</h2>
+<ul>
+  <li>Track Every Penny: Effortlessly log your expenses with details and categorize them for a clear picture of where your money goes.</li>
+  <li>Stay Secure: Rest assured, your financial data is protected. Login is required to access your information, keeping your privacy a priority.</li>
+  <li>Organize Your Way: Create custom categories and recurring expenses for a system that works for you.</li>
+  <li>Visualize Your Spending: See your expenses beautifully represented in pie charts, making budgeting and financial planning a breeze.</li>
+  <li>Scan and Save: Skip the manual entry hassle! Use your phone's camera to scan receipts and instantly add those expenses to your tracker (feature under development).</li>
+</ul>
+
+<h2>What's Coming Soon:</h2>
+<p>We're constantly working to improve your experience! Here's a sneak peek at some exciting features on the horizon:</p>
+<ul>
+  <li>Budgeting Made Easy: Set up and monitor your budget, with helpful alerts to keep you on track and avoid overspending.</li>
+  <li>Say Goodbye to Manual Entry: Connect your credit cards to automatically import transactions and save precious time. </li>
+  <li>Travel Like a Pro: Track international expenses with ease. Multi-currency support is coming soon!</li>
+  <li>Unlock Your Spending Habits: Gain valuable insights with reports and personalized analysis to optimize your financial future.</li>
+</ul>
+
+  <h2>Get Started:</h2>
+<p>Start your journey to financial freedom! Download Expense Tracker on the App Store or Google Play.</p>
+<p>We're here to help you every step of the way. If you have any questions, don't hesitate to contact our support team at <a href="mailto:[Support Email Address]">expensetracker180@gmail.com</a>.</p>
+
+<p>Happy Tracking!</p>
+<p>The Expense Tracker Team</p>
+
+  </body>
+</html>`,
+    },
+  })
+      .then((result) => {
+        console.log(
+            "onboarding email result: ", result,
+            "\ntime-stamp: ", Date.now);
+      });
 });
 ```
