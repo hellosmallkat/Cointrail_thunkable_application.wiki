@@ -1,2 +1,146 @@
 ## Overview
 This page is designed to show the layout of the app from the frontend to the backend and the interactions in between. 
+# Flow chart
+A full-stack diagram showing interactions among front end, backend, cloud functions and the web API that the app uses
+
+<img src="https://github.com/hellosmallkat/CSC_305_final_project/assets/113190709/458c214c-9464-4868-8997-f4ceba44d3c5" height=700 width=1300>
+
+
+# Database
+
+## User Data
+Database schema for user data:
+```
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "authId": {
+      "type": "string"
+    },
+    "birthday": {
+      "type": "string"
+    },
+    "budget": {
+      "type": "number"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "categoryTotals": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "expenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store": {
+            "type": "string"
+          }
+        },
+        "required": ["amount", "date", "store"]
+      }
+    },
+    "gender": {
+      "type": "string"
+    },
+    "imageURL": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "recurringExpenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store": {
+            "type": "string"
+          }
+        },
+        "required": ["amount", "category", "date", "store"]
+      }
+    }
+  },
+  "required": ["authId", "birthday", "budget", "categories", "categoryTotals", "expenses", "gender", "imageURL", "name", "recurringExpenses"]
+}
+
+```
+
+## Metrics
+
+Backend schema for metrics gathered:
+```
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "Adoption": {
+      "type": "object",
+      "properties": {
+        "Daily active Users": {
+          "type": "string"
+        },
+        "Monthly Users": {
+          "type": "string"
+        },
+        "Total number of users": {
+          "type": "string"
+        }
+      },
+      "required": ["Daily active Users", "Monthly Users", "Total number of users"]
+    },
+    "CTR": {
+      "type": "object",
+      "properties": {
+        "usersCompletedGoldenPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["usersCompletedGoldenPath"]
+    },
+    "NPS": {
+      "type": "object",
+      "properties": {
+        "ratings": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": ["ratings"]
+    }
+  },
+  "required": ["Adoption", "CTR", "NPS"]
+}
+
+```
