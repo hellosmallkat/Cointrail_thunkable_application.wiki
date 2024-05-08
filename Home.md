@@ -20,5 +20,6 @@ The app is designed to allow users the following functionalities:
 - Scan receipts for easy adding
 - Manual expense adding
 - User Customization
+- AI Tip Generator
 
 
