@@ -4,6 +4,7 @@ Here is a list of common errors that come up when developing and methods to fix/
 1. [Reset Blocks](#reset-blocks)
 2. [JSON not coming through](#json-not-coming-through)
 3. [Too much list/string data](#too-much-list/string-data)
+4. [Images not rendering](#images-not-rendering)
 
 # Reset Blocks
 
@@ -16,3 +17,7 @@ Another common issue is when getting a JSON from an API call and when the data i
 # Too much list/string data
 
 Another issue that could arise is when a list or string has too much data (duplicates, old data, wrong data, etc) and the issue could be that it is an app variable, meaning available to the whole app, and it was used in a different part and before new data was added, it was not set to an empty list or string.
+
+# Images not rendering
+
+In thinkable, images may not be showing up or rendering correctly after pulling down a new version. To fix this the old asset needs to be deleted and then re-uploaded or rename and reset the image.
